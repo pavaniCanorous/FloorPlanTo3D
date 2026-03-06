@@ -1,0 +1,59 @@
+FloorPlanTo3D-v3 — Exact Start Commands per Server
+====================================================
+
+Variables resolved from start.sh:
+  CONDA_PYTHON   = /home/open-form/miniconda3/envs/floorplan_api/bin/python
+  CONDA_UVICORN  = /home/open-form/miniconda3/envs/floorplan_api/bin/uvicorn
+  API_DIR        = /home/open-form/FloorPlanTo3D-API
+  SCRIPT_DIR     = /home/open-form/Desktop/FloorPlanTo3D-v3
+
+
+1. MASK R-CNN API  (Flask, port 5000)
+--------------------------------------
+Working directory: /home/open-form/FloorPlanTo3D-API
+
+Exact command:
+    PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python \
+      /home/open-form/miniconda3/envs/floorplan_api/bin/python application.py
+
+Notes:
+  - Env var PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python forces the pure-Python
+    protobuf implementation (avoids C-extension version mismatch with old TF).
+  - Runs application.py directly (not via flask run), so Flask uses
+    the if __name__ == '__main__' block at the bottom.
+  - Started in background (&), PID saved to $API_PID.
+
+
+2. FASTAPI BACKEND  (Uvicorn, port 8001)
+-----------------------------------------
+Working directory: /home/open-form/Desktop/FloorPlanTo3D-v3
+
+Exact command:
+    /home/open-form/miniconda3/envs/floorplan_api/bin/uvicorn \
+      backend.server:app --host 0.0.0.0 --port 8001 --reload
+
+Notes:
+  - Runs the FastAPI app object named 'app' inside backend/server.py.
+  - --reload enables hot-reload on file changes (dev mode).
+  - Started in background (&), PID saved to $BACKEND_PID.
+
+
+3. FRONTEND  (Vite dev server, port 5174)
+------------------------------------------
+Working directory: /home/open-form/Desktop/FloorPlanTo3D-v3/frontend
+
+Exact command:
+    npm run dev
+
+  (which expands to: vite --port 5174, as set in package.json)
+
+Notes:
+  - Started in background (&), PID saved to $FRONTEND_PID.
+
+
+SHUTDOWN
+--------
+A trap on INT/TERM kills all three PIDs cleanly:
+    trap "kill $API_PID $BACKEND_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
+
+Press Ctrl+C to stop all servers.
