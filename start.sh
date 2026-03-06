@@ -13,13 +13,20 @@ echo ""
 echo "[api]      Starting Mask R-CNN API on  http://localhost:5000"
 cd "$API_DIR"
 PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python \
-  "$CONDA_PYTHON" application.py &
+  /home/open-form/miniconda3/envs/floorplan_api/bin/gunicorn \
+  -w 4 \
+  -b 0.0.0.0:5000 \
+  --timeout 120 \
+  --worker-class sync \
+  --preload \
+  application:application &
 API_PID=$!
 
-# ── 2. FastAPI backend (port 8001) ─────────────────────────────────────────
-echo "[backend]  Starting FastAPI proxy on   http://localhost:8001"
+# ── 2. FastAPI backend (port 8005) ─────────────────────────────────────────
+echo "[backend]  Starting FastAPI proxy on   http://localhost:8005"
 cd "$SCRIPT_DIR"
-"$CONDA_UVICORN" backend.server:app --host 0.0.0.0 --port 8001 --reload &
+set -a && source "$SCRIPT_DIR/backend/.env" && set +a
+"$CONDA_UVICORN" backend.server:app --host 0.0.0.0 --port 8005 --reload &
 BACKEND_PID=$!
 
 # ── 3. Vite dev server (port 5174) ─────────────────────────────────────────
