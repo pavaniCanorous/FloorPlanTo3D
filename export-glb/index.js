@@ -2,6 +2,26 @@ import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { writeFileSync } from 'node:fs'
 
+// Polyfill FileReader for Node.js (GLTFExporter uses it internally)
+if (typeof FileReader === 'undefined') {
+  global.FileReader = class FileReader {
+    readAsArrayBuffer(blob) {
+      blob.arrayBuffer().then(buf => {
+        this.result = buf
+        this.onloadend && this.onloadend()
+      })
+    }
+    readAsDataURL(blob) {
+      blob.arrayBuffer().then(buf => {
+        const b64 = Buffer.from(buf).toString('base64')
+        const type = blob.type || 'application/octet-stream'
+        this.result = `data:${type};base64,${b64}`
+        this.onloadend && this.onloadend()
+      })
+    }
+  }
+}
+
 const args     = process.argv.slice(2)
 const sceneArg = args[args.indexOf('--scene') + 1]
 const outArg   = args[args.indexOf('--out')   + 1]
@@ -18,10 +38,12 @@ const WALL_HEIGHT = 2.8
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0xf5f0e8)
 
-const ambient = new THREE.AmbientLight(0xffffff, 0.7)
-scene.add(ambient)
-const sun = new THREE.DirectionalLight(0xffffff, 0.8)
+const sun = new THREE.DirectionalLight(0xffffff, 1.2)
 sun.position.set(5, 10, 5)
+const sunTarget = new THREE.Object3D()
+sunTarget.position.set(0, 0, -1)
+sun.add(sunTarget)
+sun.target = sunTarget
 scene.add(sun)
 
 const floorGeo = new THREE.PlaneGeometry(Width * scale, Height * scale)

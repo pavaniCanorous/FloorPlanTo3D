@@ -33,7 +33,31 @@ export interface FurnitureItem {
   rotation: number   // Y-axis rotation in radians
 }
 
-export type FurnitureType = 'chair' | 'table' | 'sofa' | 'bed' | 'wardrobe' | 'plant'
+export type FurnitureType =
+  | 'chair'
+  | 'table'
+  | 'sofa'
+  | 'bed'
+  | 'wardrobe'
+  | 'plant'
+  | 'curtain'
+  | 'tv'
+  | 'bookshelf'
+  | 'coffeetable'
+  | 'lamp'
+  | 'rug'
+  | 'desk'
+
+export interface DetectedRoom {
+  id: string
+  type: 'bedroom' | 'living_room' | 'kitchen' | 'bathroom' | 'dining_room' |
+        'hallway' | 'office' | 'storage' | 'garage' | 'unknown'
+  bbox: { min_x: number; min_y: number; max_x: number; max_y: number }
+  center: { cx: number; cy: number }
+  area_m2: number
+  doors: string[]    // door element ids adjacent to this room
+  windows: string[]  // window element ids adjacent to this room
+}
 
 export type AppState =
   | 'idle'

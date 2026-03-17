@@ -17,12 +17,24 @@ def init_db():
                 floorplan_index   INTEGER DEFAULT 0,
                 image_url         TEXT,
                 glb_s3_url        TEXT,
+                scene_s3_url      TEXT,
                 scene_json        TEXT,
                 error_message     TEXT,
+                callback_url      TEXT,
                 created_at        TEXT,
                 completed_at      TEXT
             )
         """)
+        # Migrate existing DBs that predate scene_s3_url / callback_url columns
+        existing = {
+            row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()
+        }
+        for col, definition in [
+            ("scene_s3_url", "TEXT"),
+            ("callback_url",  "TEXT"),
+        ]:
+            if col not in existing:
+                conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {definition}")
         conn.commit()
 
 def save_job(job_id: str, req):
@@ -31,8 +43,8 @@ def save_job(job_id: str, req):
             conn.execute("""
                 INSERT INTO jobs (
                     job_id, status, user_id, brochure_id,
-                    floorplan_index, image_url, created_at
-                ) VALUES (?,?,?,?,?,?,?)
+                    floorplan_index, image_url, callback_url, created_at
+                ) VALUES (?,?,?,?,?,?,?,?)
             """, (
                 job_id,
                 'pending',
@@ -40,6 +52,7 @@ def save_job(job_id: str, req):
                 req.brochure_id,
                 req.floorplan_index,
                 req.image_url,
+                getattr(req, 'callback_url', None),
                 datetime.now(timezone.utc).isoformat()
             ))
             conn.commit()

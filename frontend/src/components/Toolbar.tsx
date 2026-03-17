@@ -8,6 +8,8 @@ export function Toolbar() {
     elements,
     selectedFurnitureId, showRoof,
     rotateFurniture, removeFurniture, toggleRoof,
+    wallHeight, setWallHeight,
+    wallThickness, setWallThickness,
   } = useSceneStore()
 
   const walls   = elements.filter((e) => e.type === 'wall').length
@@ -18,9 +20,9 @@ export function Toolbar() {
     <div style={s.bar}>
       {/* Left: stats */}
       <div style={s.stats}>
-        <span style={s.statItem}>🧱 {walls} walls</span>
-        <span style={s.statItem}>🚪 {doors} doors</span>
-        <span style={s.statItem}>🪟 {windows} windows</span>
+        <span style={s.statItem}>🧱 {walls}</span>
+        <span style={s.statItem}>🚪 {doors}</span>
+        <span style={s.statItem}>🪟 {windows}</span>
       </div>
 
       {/* View mode */}
@@ -35,10 +37,34 @@ export function Toolbar() {
         <button
           style={{ ...s.btn, ...(viewMode === 'firstperson' ? s.btnActive : {}) }}
           onClick={() => setViewMode('firstperson')}
-          title="First-person walk (WASD + mouse)"
+          title="First-person walkthrough — click scene then WASD + mouse"
         >
           🚶 Walk
         </button>
+      </div>
+
+      {/* Wall controls */}
+      <div style={s.group}>
+        <label style={s.sliderLabel} title="Wall height (m)">
+          <span style={s.sliderIcon}>🏗️</span>
+          <span style={s.sliderText}>{wallHeight.toFixed(1)}m</span>
+          <input
+            type="range" min={2.0} max={5.0} step={0.1}
+            value={wallHeight}
+            onChange={(e) => setWallHeight(parseFloat(e.target.value))}
+            style={s.slider}
+          />
+        </label>
+        <label style={s.sliderLabel} title="Wall thickness multiplier">
+          <span style={s.sliderIcon}>↔️</span>
+          <span style={s.sliderText}>{wallThickness.toFixed(1)}×</span>
+          <input
+            type="range" min={0.4} max={2.5} step={0.1}
+            value={wallThickness}
+            onChange={(e) => setWallThickness(parseFloat(e.target.value))}
+            style={s.slider}
+          />
+        </label>
       </div>
 
       {/* Tools */}
@@ -64,42 +90,23 @@ export function Toolbar() {
         <button
           style={{ ...s.btn, ...(tool === 'furniture' ? s.btnActive : {}) }}
           onClick={() => setTool(tool === 'furniture' ? 'none' : 'furniture')}
-          title="Place furniture — click floor to place"
+          title="Place furniture"
         >
-          🛋️ Furniture
+          🛋️ Furnish
         </button>
         <button
           style={{ ...s.btn, ...(tool === 'select' ? s.btnActive : {}) }}
           onClick={() => setTool(tool === 'select' ? 'none' : 'select')}
-          title="Select furniture — click to select, drag to move, R to rotate 45°"
+          title="Select &amp; move furniture"
         >
           ↖ Select
         </button>
 
-        {/* Rotation & delete controls shown when a furniture item is selected */}
         {tool === 'select' && selectedFurnitureId && (
           <>
-            <button
-              style={s.btn}
-              onClick={() => rotateFurniture(selectedFurnitureId, -Math.PI / 36)}
-              title="Rotate 5° counter-clockwise"
-            >
-              ↺
-            </button>
-            <button
-              style={s.btn}
-              onClick={() => rotateFurniture(selectedFurnitureId, Math.PI / 36)}
-              title="Rotate 5° clockwise"
-            >
-              ↻
-            </button>
-            <button
-              style={{ ...s.btn, ...s.btnRed }}
-              onClick={() => removeFurniture(selectedFurnitureId)}
-              title="Delete selected furniture"
-            >
-              🗑 Del
-            </button>
+            <button style={s.btn} onClick={() => rotateFurniture(selectedFurnitureId, -Math.PI / 36)} title="Rotate 5° CCW">↺</button>
+            <button style={s.btn} onClick={() => rotateFurniture(selectedFurnitureId,  Math.PI / 36)} title="Rotate 5° CW">↻</button>
+            <button style={{ ...s.btn, ...s.btnRed }} onClick={() => removeFurniture(selectedFurnitureId)} title="Delete">🗑 Del</button>
           </>
         )}
       </div>
@@ -108,36 +115,33 @@ export function Toolbar() {
       <button
         style={{ ...s.btn, ...(showRoof ? s.btnActive : {}) }}
         onClick={toggleRoof}
-        title="Toggle building roof"
+        title="Toggle ceiling"
       >
         🏠 Roof
       </button>
 
       {/* New */}
-      <button style={{ ...s.btn, ...s.btnDanger }} onClick={reset}>
-        ← New
-      </button>
+      <button style={{ ...s.btn, ...s.btnDanger }} onClick={reset}>← New</button>
     </div>
   )
 }
 
 const s: Record<string, React.CSSProperties> = {
   bar: {
-    height: 52, display: 'flex', alignItems: 'center', gap: 12,
-    padding: '0 16px',
+    height: 52, display: 'flex', alignItems: 'center', gap: 10,
+    padding: '0 14px',
     background: '#111827', borderBottom: '1px solid #1f2937',
-    flexShrink: 0, flexWrap: 'wrap',
+    flexShrink: 0, flexWrap: 'wrap', minHeight: 52,
   },
-  stats: { display: 'flex', gap: 12, fontSize: 13, color: '#6b7280', flexShrink: 0 },
+  stats: { display: 'flex', gap: 10, fontSize: 12, color: '#6b7280', flexShrink: 0 },
   statItem: { whiteSpace: 'nowrap' },
-  group: { display: 'flex', gap: 6, alignItems: 'center' },
+  group: { display: 'flex', gap: 5, alignItems: 'center' },
   btn: {
     background: 'transparent', color: '#9ca3af',
     border: '1px solid #374151', borderRadius: 8,
-    padding: '6px 12px', cursor: 'pointer',
-    fontSize: 13, fontWeight: 600,
-    transition: 'all 0.15s',
-    whiteSpace: 'nowrap',
+    padding: '5px 10px', cursor: 'pointer',
+    fontSize: 12, fontWeight: 600,
+    transition: 'all 0.15s', whiteSpace: 'nowrap',
   },
   btnActive: {
     background: 'linear-gradient(135deg,#7c3aed,#2563eb)',
@@ -148,7 +152,19 @@ const s: Record<string, React.CSSProperties> = {
   colorWrap: { display: 'flex', alignItems: 'center', cursor: 'pointer' },
   colorInput: { width: 0, height: 0, opacity: 0, position: 'absolute' },
   colorSwatch: {
-    width: 24, height: 24, borderRadius: 6,
+    width: 22, height: 22, borderRadius: 6,
     border: '2px solid #374151', cursor: 'pointer', flexShrink: 0,
+  },
+  sliderLabel: {
+    display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+    padding: '4px 8px', border: '1px solid #374151', borderRadius: 8,
+  },
+  sliderIcon: { fontSize: 13 },
+  sliderText: { fontSize: 11, color: '#9ca3af', fontWeight: 700, minWidth: 32 },
+  slider: {
+    WebkitAppearance: 'none', appearance: 'none',
+    width: 72, height: 3, borderRadius: 2,
+    background: '#374151', outline: 'none', cursor: 'pointer',
+    accentColor: '#7c3aed',
   },
 }

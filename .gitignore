@@ -1,0 +1,36 @@
+# Environment & secrets
+backend/.env
+.env
+
+# Runtime data
+backend/jobs.db
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Mask R-CNN model weights (large binary — download via setup.sh)
+mask-rcnn-api/weights/*.h5
+
+# Mask R-CNN build artifacts
+mask-rcnn-api/build/
+mask-rcnn-api/dist/
+mask-rcnn-api/mask_rcnn.egg-info/
+mask-rcnn-api/__pycache__/
+mask-rcnn-api/images/
+
+# Node.js
+export-glb/node_modules/
+frontend/node_modules/
+frontend/dist/
+node_modules/
+
+# Python eggs / virtualenvs
+*.egg-info/
+*.egg
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db

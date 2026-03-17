@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type {
   AppState, ApiResponse, SceneElement, FurnitureItem,
-  FurnitureType, ViewMode, Tool, PdfPage, ProcessedScene,
+  FurnitureType, ViewMode, Tool, PdfPage, ProcessedScene, DetectedRoom,
 } from '../types'
 
 interface SceneStore {
@@ -13,8 +13,10 @@ interface SceneStore {
   // Scene data
   elements: SceneElement[]
   furniture: FurnitureItem[]
+  rooms: DetectedRoom[]
   scale: number
   wallHeight: number
+  wallThickness: number  // multiplier 0.5–2.0
 
   // UI
   viewMode: ViewMode
@@ -30,10 +32,18 @@ interface SceneStore {
   selectedPdfPages: number[]
   processedScenes: ProcessedScene[]
 
+  furniturePending: boolean
+
   // Actions — core flow
   setUploading: (previewUrl: string) => void
   setAnalyzing: () => void
   setScene: (data: ApiResponse, previewUrl?: string) => void
+  setSceneWithFurniture: (
+    data: ApiResponse,
+    autoFurniture: { type: FurnitureType; position: [number, number, number]; rotation: number }[],
+    previewUrl?: string,
+  ) => void
+  setRooms: (rooms: DetectedRoom[]) => void
   setError: (msg: string) => void
   reset: () => void
 
@@ -49,6 +59,8 @@ interface SceneStore {
   moveFurniture: (id: string, position: [number, number, number]) => void
   rotateFurniture: (id: string, delta: number) => void
   toggleRoof: () => void
+  setWallHeight: (h: number) => void
+  setWallThickness: (t: number) => void
 
   // Actions — PDF
   setPdfGallery: (pages: PdfPage[]) => void
@@ -69,8 +81,11 @@ const DEFAULT_COLORS: Record<string, string> = {
   window: '#87ceeb',
 }
 
+// Must match SCALE_BOOST in backend/auto_furnish.py
+const SCALE_BOOST = 1.5
+
 function parseScene(data: ApiResponse): { elements: SceneElement[]; scale: number } {
-  const scale = data.averageDoor > 0 ? 1 / data.averageDoor : 0.01
+  const scale = (data.averageDoor > 0 ? 1 / data.averageDoor : 0.01) * SCALE_BOOST
   const elements: SceneElement[] = data.points.map((bbox, i) => ({
     id: uid(),
     type: data.classes[i]?.name ?? 'wall',
@@ -86,8 +101,11 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   previewUrl: null,
   elements: [],
   furniture: [],
+  rooms: [],
   scale: 0.01,
-  wallHeight: 2.5,
+  wallHeight: 2.8,
+  wallThickness: 1.0,
+  furniturePending: false,
   viewMode: 'orbit',
   tool: 'none',
   paintColor: '#e8d5b0',
@@ -113,14 +131,35 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
     })
   },
 
+  setSceneWithFurniture: (data, autoFurniture, previewUrl) => {
+    const { elements, scale } = parseScene(data)
+    const furniture: FurnitureItem[] = autoFurniture.map((f) => ({
+      id: uid(),
+      type: f.type,
+      position: f.position,
+      rotation: f.rotation,
+    }))
+    set({
+      appState: 'viewing',
+      elements,
+      scale,
+      furniture,
+      furniturePending: false,
+      ...(previewUrl ? { previewUrl } : {}),
+    })
+  },
+
+  setRooms: (rooms) => set({ rooms }),
+
   setError: (msg) => set({ appState: 'error', error: msg }),
 
   reset: () => set({
     appState: 'idle', error: null, previewUrl: null,
-    elements: [], furniture: [], viewMode: 'orbit',
+    elements: [], furniture: [], rooms: [], viewMode: 'orbit',
     tool: 'none', selectedFurnitureType: null, selectedElementId: null,
     selectedFurnitureId: null, showRoof: false,
     pdfPages: [], selectedPdfPages: [], processedScenes: [],
+    wallHeight: 2.8, wallThickness: 1.0, furniturePending: false,
   }),
 
   setViewMode: (viewMode) => set({ viewMode }),
@@ -166,6 +205,9 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
     })),
 
   toggleRoof: () => set((s) => ({ showRoof: !s.showRoof })),
+
+  setWallHeight: (wallHeight) => set({ wallHeight }),
+  setWallThickness: (wallThickness) => set({ wallThickness }),
 
   // ── PDF actions ──────────────────────────────────────────────────────────
 
